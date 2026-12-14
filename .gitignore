@@ -1,0 +1,44 @@
+# Local OBS installations, test fixtures and staging
+/.lab/
+/build/
+/build-*/
+/stage/
+/dist/
+/out/
+/config/
+/obs-studio/
+
+# Build output and IDE state
+/.vs/
+/.vscode/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+*.vcxproj.user
+*.suo
+*.obj
+*.lib
+*.dll
+*.exe
+*.pdb
+
+# Private configuration, crash reports and media captures
+.env
+.env.*
+!.env.example
+**/obs-websocket/config.json
+*.bak
+*.dmp
+*.log
+*.mkv
+*.mp4
+*.flv
+*.mov
+*.wav
+*.zip
+*.7z
+
+# Python test cache
+__pycache__/
+*.py[cod]
+.venv/
