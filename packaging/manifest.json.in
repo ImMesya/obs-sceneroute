@@ -1,0 +1,13 @@
+{
+  "id": "com.imesya.sceneroute",
+  "name": "sceneroute",
+  "display_name": "SceneRoute",
+  "version": "@PROJECT_VERSION@",
+  "obs_version_min": "@SCENEROUTE_OBS_MIN_VERSION@",
+  "description": "Independent OBS recording and source routing",
+  "urls": {
+    "repository": "https://github.com/ImMesya/obs-sceneroute",
+    "website": "https://github.com/ImMesya/obs-sceneroute/releases",
+    "support": "https://github.com/ImMesya/obs-sceneroute/issues"
+  }
+}

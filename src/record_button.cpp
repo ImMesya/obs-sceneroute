@@ -90,7 +90,7 @@ bool RecordButton::attach(QWidget *mainWindow)
         return false;
     }
 
-    // OBS 33.0.3: OBSBasicControls.ui names the stock button, OBSBasicControls.cpp
+    // OBS 33.0: OBSBasicControls.ui names the stock button, OBSBasicControls.cpp
     // forwards clicked() to RecordButtonClicked(), and OBSBasic.cpp connects that
     // signal to RecordActionTriggered(). Qt does not identify typed receiver
     // methods through the meta-object, so scope disconnection to this signal
@@ -108,7 +108,7 @@ bool RecordButton::attach(QWidget *mainWindow)
         if (button) {
             button->setEnabled(false);
         }
-        blog(LOG_ERROR, "[SceneRoute] Could not replace the OBS 33.0.3 recording button connection");
+        blog(LOG_ERROR, "[SceneRoute] Could not replace the OBS recording button connection");
         return false;
     }
 

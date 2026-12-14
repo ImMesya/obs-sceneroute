@@ -1,5 +1,6 @@
 #include "routes.hpp"
 
+#include <obs-module.h>
 #include <util/config-file.h>
 
 #include <QDockWidget>
@@ -16,7 +17,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstring>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -55,10 +55,9 @@ obs_scene_t *asScene(obs_source_t *source)
 	return obs_source_is_group(source) ? obs_group_from_source(source) : obs_scene_from_source(source);
 }
 
-QString ui(const char *en, const char *ru)
+QString ui(const char *key)
 {
-	const char *locale = obs_get_locale();
-	return QString::fromUtf8(locale && std::strncmp(locale, "ru", 2) == 0 ? ru : en);
+	return QString::fromUtf8(obs_module_text(key));
 }
 
 Route defaults(obs_source_t *source)
@@ -158,17 +157,16 @@ bool Routes::attach()
 	if (dock_)
 		return true;
 
-	const QString source = ui("Scene or source", "Сцена или источник");
-	const QString stream = ui("Stream", "Эфир");
-	const QString record = ui("Record", "Запись");
-	const QString videoTab = ui("Video", "Видео");
-	const QString audioTab = ui("Audio", "Звук");
+	const QString source = ui("Routes.Source");
+	const QString stream = ui("Routes.Stream");
+	const QString record = ui("Routes.Record");
+	const QString videoTab = ui("Routes.Video");
+	const QString audioTab = ui("Routes.Audio");
 
 	auto dock = std::make_unique<QTabWidget>();
 	video_ = makeTable({source, stream, record});
 	video_->setObjectName(QStringLiteral("sceneroute.video"));
-	video_->headerItem()->setToolTip(recordVideoColumn, ui("Route video from a source or the entire scene",
-					       "Направить видео источника или всей сцены в запись"));
+	video_->headerItem()->setToolTip(recordVideoColumn, ui("Routes.RecordVideoTooltip"));
 	auto *videoPage = new QWidget;
 	auto *videoLayout = new QVBoxLayout(videoPage);
 	videoLayout->setContentsMargins(5, 5, 5, 5);
@@ -177,8 +175,8 @@ bool Routes::attach()
 	recordSceneBox_ = new QComboBox;
 	streamSceneBox_->setObjectName(QStringLiteral("sceneroute.streamScene"));
 	recordSceneBox_->setObjectName(QStringLiteral("sceneroute.recordScene"));
-	const auto streamLabel = ui("Stream scene", "Сцена эфира");
-	const auto recordLabel = ui("Recording scene", "Сцена записи");
+	const auto streamLabel = ui("Routes.StreamScene");
+	const auto recordLabel = ui("Routes.RecordScene");
 	streamSceneBox_->setAccessibleName(streamLabel);
 	recordSceneBox_->setAccessibleName(recordLabel);
 	sceneSelectors->addRow(streamLabel, streamSceneBox_);
@@ -191,15 +189,15 @@ bool Routes::attach()
 	QStringList audioHeaders = {source, stream};
 	for (int track = 1; track <= trackCount; ++track)
 		audioHeaders.push_back(QString::number(track));
-	audioHeaders.push_back(ui("Headphones", "В наушники"));
+	audioHeaders.push_back(ui("Routes.Headphones"));
 	audio_ = makeTable(audioHeaders);
 	audio_->setObjectName(QStringLiteral("sceneroute.audio"));
 	for (int column = firstTrackColumn; column < monitorColumn; ++column) {
 		audio_->headerItem()->setToolTip(column,
-			ui("Recording track %1", "Дорожка записи %1").arg(column - firstTrackColumn + 1));
+			ui("Routes.RecordTrackTooltip").arg(column - firstTrackColumn + 1));
 	}
 	audio_->headerItem()->setToolTip(monitorColumn,
-		ui("Play through OBS's monitoring device", "Слушать через устройство мониторинга OBS"));
+		ui("Routes.HeadphonesTooltip"));
 	dock->addTab(audio_, audioTab);
 
 	if (!obs_frontend_add_dock_by_id(dockId, storageName, dock.get())) {
@@ -513,13 +511,13 @@ void Routes::refresh()
 
 	if (!globalAudio.empty()) {
 		const auto path = QByteArrayLiteral("global");
-		auto *group = addRow(*audio_, nullptr, {}, ui("Global OBS audio", "Общий звук OBS"), path, false);
+		auto *group = addRow(*audio_, nullptr, {}, ui("Routes.GlobalAudio"), path, false);
 		for (const auto &source : globalAudio)
 			addAudio(Node{source, path + '/' + obs_source_get_uuid(source), {}}, group);
 	}
 	if (!unused.empty()) {
 		const auto path = QByteArrayLiteral("unused");
-		const auto label = ui("Sources outside scenes", "Источники вне сцен");
+		const auto label = ui("Routes.OutsideScenes");
 		auto *videoGroup = addRow(*video_, nullptr, {}, label, path, false);
 		auto *audioGroup = addRow(*audio_, nullptr, {}, label, path, false);
 		for (const auto &source : unused)
@@ -541,7 +539,7 @@ void Routes::refresh()
 	for (auto [box, selected] : {std::pair{streamSceneBox_, &streamScene}, std::pair{recordSceneBox_, &recordScene}}) {
 		const QSignalBlocker signal(box);
 		box->clear();
-		box->addItem(ui("Current OBS program", "Текущая сцена OBS"), QByteArray{});
+		box->addItem(ui("Routes.CurrentProgram"), QByteArray{});
 		for (const auto &root : roots)
 			box->addItem(QString::fromUtf8(obs_source_get_name(root.source)), root.path);
 		box->setCurrentIndex(std::max(0, box->findData(QByteArray::fromStdString(*selected))));

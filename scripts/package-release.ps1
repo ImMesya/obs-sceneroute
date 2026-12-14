@@ -23,14 +23,23 @@ if ($ReleaseTag -and $ReleaseTag -cne "v$version") {
 }
 
 $runtimeFiles = @(
-    'sceneroute/sceneroute.dll',
-    'sceneroute/data/locale/en-US.ini',
-    'sceneroute/data/locale/ru-RU.ini'
+    'sceneroute/sceneroute.dll', 'sceneroute/data/manifest.json'
+    Get-ChildItem -LiteralPath (Join-Path $root 'data/locale') -File -Filter '*.ini' | Sort-Object Name | ForEach-Object {
+        "sceneroute/data/locale/$($_.Name)"
+    }
 )
 foreach ($file in $runtimeFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $StageDirectory $file) -PathType Leaf)) {
         throw "Missing staged file: $file. Run scripts/build.ps1 before packaging."
     }
+}
+$manifest = Get-Content -LiteralPath (Join-Path $StageDirectory 'sceneroute/data/manifest.json') -Raw | ConvertFrom-Json
+if ($manifest.version -cne $version) {
+    throw "Staged manifest version $($manifest.version) does not match v$version. Rebuild before packaging."
+}
+$obsMin = $manifest.obs_version_min
+if ($obsMin -cnotmatch '^\d+\.\d+\.\d+$' -or $manifest.obs_version_max) {
+    throw 'Staged manifest has obsolete or invalid OBS compatibility metadata. Rebuild before packaging.'
 }
 
 function Get-InstallerCompiler {
@@ -59,7 +68,7 @@ function Get-InstallerCompiler {
 
 New-Item -ItemType Directory -Force -Path $lab, $OutputDirectory | Out-Null
 $iscc = Get-InstallerCompiler
-$baseName = "SceneRoute-$version-OBS33.0.3-Windows-x64"
+$baseName = "SceneRoute-$version-OBS$obsMin-plus-Windows-x64"
 $files = @("$baseName-Setup.exe", "$baseName.zip", "SHA256SUMS-$version.txt")
 $workspace = Join-Path $lab ('release-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $workspace | Out-Null
@@ -73,17 +82,12 @@ try {
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
         Copy-Item -LiteralPath (Join-Path $StageDirectory $file) -Destination $destination
     }
-    foreach ($file in @(
-        'LICENSE', 'README.md', 'TEST-REPORT.md',
-        'docs/screenshots/video-routing.jpg', 'docs/screenshots/audio-routing.jpg'
-    )) {
-        $destination = Join-Path $payload $file
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $root $file) -Destination $destination
-    }
+    Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $payload
+    Copy-Item -LiteralPath (Join-Path $root 'packaging/README.md') -Destination $payload
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Manage-SceneRoute.ps1') -Destination $payload
 
-    & $iscc "/DAppVersion=$version" "/DPackageRoot=$payload" "/O$packages" "/F$baseName-Setup" `
+    & $iscc "/DAppVersion=$version" "/DMinObsVersion=$obsMin" `
+        "/DPackageRoot=$payload" "/O$packages" "/F$baseName-Setup" `
         (Join-Path $root 'packaging/SceneRoute.iss')
     $installer = Join-Path $packages $files[0]
     if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {

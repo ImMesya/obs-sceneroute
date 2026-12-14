@@ -1,5 +1,17 @@
 # SceneRoute test report
 
+## Version 0.2.2
+
+The minimum supported version is OBS Studio 33.0.0 on Windows x64. Official portable builds were tested in separate directories with synthetic sources and a local RTMP receiver.
+
+| OBS Studio | SceneRoute result |
+| --- | --- |
+| 29.0.0 | The plugin failed to load. Required libobs, OBS Frontend API, and Qt symbols are unavailable in this release. |
+| 32.2.2 | The plugin failed to load. The libobs imports `obs_source_get_monitoring_enabled` and `obs_source_set_monitoring_enabled` are unavailable in this release. |
+| 33.0.x | The plugin loaded and passed stock-button and output tests on all four releases. |
+
+On each supported release, the stock buttons started recording and streaming in both orders. FFmpeg verified clean H.264/MKV and HEVC/Hybrid MP4 recordings with two separate audio tracks. The local RTMP stream retained both widgets and the mixed audio. The tests also verified finalization on a profile change and on OBS shutdown during recording. [OBS 33.0 audio monitoring API changes](https://obsproject.com/blog/obs-studio-33-0-release-notes)
+
 ## Version 0.2.0
 
 On OBS Studio 33.0.3, the SceneRoute dock was used to select separate scenes for recording and for the start of the stream. Selecting the recording scene enabled a child video source that had been excluded from recording. Both scene selections persisted after a restart.

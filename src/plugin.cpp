@@ -4,6 +4,7 @@
 
 #include "record_button.hpp"
 #include "recording.hpp"
+#include "updates.hpp"
 #ifndef SCENEROUTE_PROTOTYPE
 #include "routes.hpp"
 #include "routed_audio.hpp"
@@ -15,6 +16,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QTimer>
+#include <QVersionNumber>
 #include <QWidget>
 
 #include <cstring>
@@ -116,6 +118,7 @@ private:
                 main_->installEventFilter(this);
             if (!button_.attach(main_))
                 showError(message("ControlsNotFound"));
+            updates_.attach(main_);
 #ifndef SCENEROUTE_PROTOTYPE
             if (auto *restore = static_cast<QAction *>(
                     obs_frontend_add_tools_menu_qaction(message("RestoreRouting").toUtf8().constData()))) {
@@ -176,6 +179,7 @@ private:
         case OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN:
             ready_ = false;
             shuttingDown_ = true;
+            updates_.stop();
             stopAll();
             break;
         case OBS_FRONTEND_EVENT_EXIT:
@@ -327,6 +331,7 @@ private:
     QPointer<QWidget> main_;
     RecordButton button_;
     Recording recording_;
+    Updates updates_;
 #ifdef SCENEROUTE_PROTOTYPE
     obs_view_t *view_ = nullptr;
 #else
@@ -350,8 +355,12 @@ std::unique_ptr<Plugin> plugin;
 
 bool obs_module_load()
 {
-    if (std::strcmp(obs_get_version_string(), "33.0.3") != 0) {
-        blog(LOG_ERROR, "[SceneRoute] Expected OBS Studio 33.0.3. Found %s.", obs_get_version_string());
+    const auto versionText = QString::fromUtf8(obs_get_version_string());
+    const auto version = QVersionNumber::fromString(versionText);
+    const auto minVersion = QVersionNumber::fromString(QStringLiteral(SCENEROUTE_OBS_MIN_VERSION));
+    if (version.segmentCount() != 3 || version.toString() != versionText || version < minVersion) {
+        blog(LOG_ERROR, "[SceneRoute] Requires OBS Studio %s or later. Found %s.",
+             SCENEROUTE_OBS_MIN_VERSION, obs_get_version_string());
         return false;
     }
 #ifndef SCENEROUTE_PROTOTYPE

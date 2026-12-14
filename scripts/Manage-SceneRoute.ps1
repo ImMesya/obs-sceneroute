@@ -15,9 +15,6 @@ if (Get-Process -Name obs64 -ErrorAction SilentlyContinue) {
 if ($PortableRoot) {
     $root = (Resolve-Path -LiteralPath $PortableRoot).Path
     $exe = Get-Item -LiteralPath (Join-Path $root 'bin/64bit/obs64.exe')
-    if ($Action -eq 'Install' -and $exe.VersionInfo.ProductVersion -ne '33.0.3') {
-        throw "SceneRoute requires OBS Studio 33.0.3 x64. Found $($exe.VersionInfo.ProductVersion)."
-    }
     $plugins = Join-Path $root 'plugins'
 } else {
     $programData = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)
@@ -33,9 +30,20 @@ if ($Action -eq 'Install') {
     $source = Join-Path (Resolve-Path -LiteralPath $PackageRoot).Path 'sceneroute'
     $dll = Join-Path $source 'sceneroute.dll'
     $locale = Join-Path $source 'data/locale/en-US.ini'
+    $manifestPath = Join-Path $source 'data/manifest.json'
     if (-not (Test-Path -LiteralPath $dll -PathType Leaf) -or
-        -not (Test-Path -LiteralPath $locale -PathType Leaf)) {
+        -not (Test-Path -LiteralPath $locale -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
         throw 'SceneRoute package files are missing. Run this script from the extracted release archive.'
+    }
+    if ($PortableRoot) {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        $obsMin = [version]$manifest.obs_version_min
+        $versionText = $exe.VersionInfo.ProductVersion
+        [version]$obsVersion = $null
+        if (-not [version]::TryParse($versionText, [ref]$obsVersion) -or $obsVersion -lt $obsMin) {
+            throw "SceneRoute requires OBS Studio $obsMin or later for Windows x64. Found $versionText."
+        }
     }
     New-Item -ItemType Directory -Path $plugins -Force | Out-Null
     if (Test-Path -LiteralPath $target) {

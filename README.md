@@ -2,7 +2,7 @@
 
 [![Support on Patreon](https://img.shields.io/badge/Support%20on-Patreon-181717?logo=patreon&logoColor=white)](https://www.patreon.com/c/mesya)
 
-SceneRoute is a plugin for **OBS Studio 33.0.3 on Windows x64**. Stream your full layout while recording clean gameplay with separate audio tracks. The SceneRoute dock lets you choose which sources go to the stream, which go into the recording, and what you hear through OBS's monitoring device.
+SceneRoute is a plugin for **OBS Studio 33.0.0 or later on Windows x64**. Stream your full layout while recording clean gameplay with separate audio tracks. The SceneRoute dock lets you choose which sources go to the stream, which go into the recording, and what you hear through OBS's monitoring device.
 
 Use the usual **Start Streaming** and **Start Recording** buttons. Set the recording codec, quality, format, and folder under **Settings → Output → Recording**.
 
@@ -22,7 +22,7 @@ Assign each source to the stream mix, recording tracks, and headphone monitoring
 
 ## Compatibility
 
-- **OBS Studio 33.0.3 on Windows x64**, including the Steam and portable editions. The recording button adapter targets this version.
+- **OBS Studio 33.0.0 or later on Windows x64.** Compatibility tests used official OBS Studio 33.0.x portable builds. [Compatibility test results](TEST-REPORT.md#version-022)
 - **Advanced** output mode with **Standard** recording, **NVIDIA NVENC H.264** or **NVIDIA NVENC HEVC**, and **MKV** or **Hybrid MP4**.
 - An NVIDIA GPU with NVENC support for the selected recording codec.
 
@@ -32,7 +32,16 @@ Close OBS and back up `%APPDATA%\obs-studio\basic` before enabling SceneRoute in
 
 ### Automatic installer
 
-For a standard or Steam installation of OBS, download the **`-Setup.exe`** file from **Releases** and run it. The installer requests administrator access and installs SceneRoute into `%ProgramData%\obs-studio\plugins\sceneroute`. Start OBS and open **Docks → SceneRoute**.
+Download the **`-Setup.exe`** file from **Releases**. Close OBS and run the installer. Accept the GPL v2 agreement, select `bin\64bit\obs64.exe` inside your OBS Studio folder, and choose the installation scope. The installer asks for administrator access and shows the selected executable, components, and destination before copying any files.
+
+- **Standard or Steam** installs to `%ProgramData%\obs-studio\plugins\sceneroute`, which regular OBS installations share.
+- **Portable** installs to `plugins\sceneroute` in the selected OBS folder. Launch that copy in portable mode, either with a portable-mode marker or with `--portable`.
+
+Start OBS and open **Docks → SceneRoute**. The plugin uses the language selected in OBS and includes English, Russian, Ukrainian, German, Spanish, French, and Brazilian Portuguese.
+
+### Updates
+
+In OBS, choose **Tools → SceneRoute — Check for updates** to check the latest stable GitHub release for an installer compatible with your OBS version. A compatible update opens the release page when you choose **Open release page**. Close OBS before running the new installer. To enable checks each time OBS starts, toggle **Tools → SceneRoute — Check for updates on startup**.
 
 ### Manual installation
 
@@ -71,6 +80,8 @@ Enable **Control audio via OBS** in a browser source's properties to expose its 
 1. Stop streaming and recording. In each collection that used SceneRoute, select **Tools → SceneRoute — Restore OBS routing in this collection**. This restores the original audio routing and monitoring, removes the filters added by SceneRoute, and saves the collection. The routing choices remain available if you reinstall.
 2. Close OBS. If you used the installer, uninstall **SceneRoute for OBS Studio** from **Settings → Apps → Installed apps** in Windows. For a manual installation, remove the `sceneroute` folder or run the matching command from the extracted release ZIP.
 
+For a portable copy installed with the wizard, the Windows uninstall entry includes the OBS folder path.
+
 ```powershell
 .\Manage-SceneRoute.ps1 -Action Uninstall
 .\Manage-SceneRoute.ps1 -Action Uninstall -PortableRoot 'D:\OBS-portable'
@@ -84,7 +95,7 @@ Install Git, Visual Studio 2026 with the desktop C++ workload and x64 tools, the
 .\scripts\build.ps1
 ```
 
-The script fetches the pinned OBS 33.0.3 source and Windows release and the Qt 6.11.1 SDK. It verifies the binary archive SHA-256 checksums and generates import libraries from the OBS DLLs. The plugin is staged in `stage\sceneroute` and uses the Qt runtime shipped with OBS. To use the installer script from the source checkout, pass `-PackageRoot .\stage`.
+The script fetches the pinned OBS 33.0.3 source and Windows release and the Qt 6.11.1 SDK. It verifies the binary archive SHA-256 checksums and generates import libraries from the OBS DLLs. The build is staged in `stage\sceneroute` and uses the Qt runtime shipped with the supported OBS releases. To use the installer script from the source checkout, pass `-PackageRoot .\stage`.
 
 See the [test report](TEST-REPORT.md) for the tested configurations and reproduction steps.
 
