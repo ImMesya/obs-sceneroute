@@ -113,6 +113,10 @@ After a local build, run the same packaging step to create both packages in `dis
 
 You can support SceneRoute on [Patreon](https://www.patreon.com/c/mesya).
 
+## AI-assisted testing and localization
+
+OpenAI Codex helped run compatibility and regression tests and draft and update interface translations.
+
 ## License
 
 [GNU General Public License, version 2](LICENSE).
